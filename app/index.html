@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171a21">
+  <title>Project Pulse</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="dashboard" aria-labelledby="dashboard-title">
+    <header class="dashboard-header">
+      <div>
+        <p class="eyebrow">Team overview</p>
+        <h1 id="dashboard-title">Project Pulse</h1>
+        <p class="header-subtitle">A clear view of project health and recent momentum.</p>
+      </div>
+      <div class="summary" aria-label="Project summary">
+        <div class="summary-item">
+          <span class="summary-label">Projects</span>
+          <strong id="project-count">—</strong>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">Needs attention</span>
+          <strong id="attention-count">—</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="project-section" aria-labelledby="projects-heading">
+      <div class="section-heading">
+        <h2 id="projects-heading">Active projects</h2>
+      </div>
+
+      <div id="loading-state" class="loading-state" role="status" aria-live="polite">
+        <span class="loading-dot" aria-hidden="true"></span>
+        Loading projects…
+      </div>
+
+      <div id="error-state" class="error-state" role="alert" hidden>
+        <h3>Project data could not be loaded</h3>
+        <p id="error-message">Please check that project-data.json is available and try again.</p>
+      </div>
+
+      <div id="empty-state" class="empty-state" hidden>
+        <h3>No projects yet</h3>
+        <p>When projects are added, they will appear here.</p>
+      </div>
+
+      <div id="project-grid" class="project-grid" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script>
+    const DATA_URL = "project-data.json";
+    const projectGrid = document.querySelector("#project-grid");
+    const loadingState = document.querySelector("#loading-state");
+    const errorState = document.querySelector("#error-state");
+    const emptyState = document.querySelector("#empty-state");
+    const projectCount = document.querySelector("#project-count");
+    const attentionCount = document.querySelector("#attention-count");
+
+    function showState(element) {
+      loadingState.hidden = true;
+      errorState.hidden = true;
+      emptyState.hidden = true;
+      element.hidden = false;
+    }
+
+    function statusClass(status) {
+      return String(status).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    }
+
+    function createProjectCard(project) {
+      const article = document.createElement("article");
+      article.className = "project-card";
+
+      const header = document.createElement("header");
+      header.className = "project-card-header";
+
+      const title = document.createElement("h3");
+      title.textContent = project.name;
+
+      const status = document.createElement("span");
+      status.className = `status-badge status-${statusClass(project.status)}`;
+      status.textContent = project.status;
+
+      header.append(title, status);
+
+      const owner = document.createElement("p");
+      owner.className = "project-owner";
+      const ownerLabel = document.createElement("span");
+      ownerLabel.textContent = "Owner";
+      const ownerName = document.createElement("strong");
+      ownerName.textContent = project.owner;
+      owner.append(ownerLabel, ownerName);
+
+      const activity = document.createElement("div");
+      activity.className = "recent-activity";
+      const activityLabel = document.createElement("p");
+      activityLabel.className = "data-label";
+      activityLabel.textContent = "Recent activity";
+      const activityText = document.createElement("p");
+      activityText.textContent = project.recentActivity;
+      activity.append(activityLabel, activityText);
+
+      const footer = document.createElement("footer");
+      footer.className = "project-card-footer";
+      const priorityLabel = document.createElement("span");
+      priorityLabel.className = "priority-label";
+      priorityLabel.textContent = "Priority";
+      const priority = document.createElement("span");
+      priority.className = `priority-badge priority-${statusClass(project.priority)}`;
+      priority.textContent = project.priority;
+      footer.append(priorityLabel, priority);
+
+      article.append(header, owner, activity, footer);
+      return article;
+    }
+
+    async function loadProjects() {
+      try {
+        const response = await fetch(DATA_URL, { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`Request failed with status ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data || !Array.isArray(data.projects)) {
+          throw new Error('The JSON must contain a top-level "projects" array.');
+        }
+
+        const requiredFields = ["name", "owner", "status", "recentActivity", "priority"];
+        const invalidRecord = data.projects.find((project) =>
+          !project || requiredFields.some((field) => typeof project[field] !== "string" || !project[field].trim())
+        );
+        if (invalidRecord) {
+          throw new Error("One or more project records are missing required text fields.");
+        }
+
+        if (data.projects.length === 0) {
+          showState(emptyState);
+          projectCount.textContent = "0";
+          attentionCount.textContent = "0";
+          return;
+        }
+
+        const fragment = document.createDocumentFragment();
+        data.projects.forEach((project) => fragment.append(createProjectCard(project)));
+        projectGrid.replaceChildren(fragment);
+        loadingState.hidden = true;
+
+        projectCount.textContent = String(data.projects.length);
+        const attentionStatuses = new Set(["at-risk", "blocked"]);
+        const needsAttention = data.projects.filter((project) =>
+          attentionStatuses.has(statusClass(project.status))
+        ).length;
+        attentionCount.textContent = String(needsAttention);
+      } catch (error) {
+        showState(errorState);
+        document.querySelector("#error-message").textContent =
+          error instanceof Error ? error.message : "Please check the project data and try again.";
+        projectCount.textContent = "—";
+        attentionCount.textContent = "—";
+      }
+    }
+
+    loadProjects();
+  </script>
+</body>
+</html>
