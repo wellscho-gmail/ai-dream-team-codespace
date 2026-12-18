@@ -1,0 +1,46 @@
+{
+  "projects": [
+    {
+      "name": "Website Refresh",
+      "owner": "Maya Chen",
+      "status": "At Risk",
+      "recentActivity": "Homepage review is waiting for final stakeholder approval.",
+      "priority": "High"
+    },
+    {
+      "name": "Mobile Companion",
+      "owner": "Theo Martin",
+      "status": "On Track",
+      "recentActivity": "Beta build 2.4 was published for the release team.",
+      "priority": "Medium"
+    },
+    {
+      "name": "API Reliability",
+      "owner": "Priya Shah",
+      "status": "In Review",
+      "recentActivity": "Updated p95 latency dashboards and incident playbooks.",
+      "priority": "High"
+    },
+    {
+      "name": "Analytics Migration",
+      "owner": "Jordan Lee",
+      "status": "On Track",
+      "recentActivity": "Completed the first production dataset validation.",
+      "priority": "Low"
+    },
+    {
+      "name": "Design System",
+      "owner": "Sam Rivera",
+      "status": "Blocked",
+      "recentActivity": "Component audit is paused pending accessibility sign-off.",
+      "priority": "High"
+    },
+    {
+      "name": "Developer Portal",
+      "owner": "Alex Morgan",
+      "status": "On Track",
+      "recentActivity": "Documentation search improvements passed QA.",
+      "priority": "Medium"
+    }
+  ]
+}
